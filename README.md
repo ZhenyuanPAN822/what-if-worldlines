@@ -1,7 +1,10 @@
-# 金枝 · The Golden Bough
+<p align="center">
+  <img src="docs/preview.png" alt="金枝 · The Golden Bough" width="900">
+</p>
 
-> 把一段聊天记录，种成一棵世界树。
-> 看看那些“如果当时”，到底会长向哪里。
+<h1 align="center">金枝 · The Golden Bough</h1>
+
+<p align="center"><i>把一段聊天记录，种成一棵世界树。<br>看看那些"如果当时"，到底会长向哪里。</i></p>
 
 ---
 
