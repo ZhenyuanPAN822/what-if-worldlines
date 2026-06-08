@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金枝 · THE GOLDEN BOUGH · What-If Worldlines</title>
+<!-- v2：节点放大、字号普调 1.4x，去除暗角；颜色：达成=绿 / 落空=红 / 未完=金；
+     legend 用中性词「目标达成 / 未能达成 / 悬而未决」——具体结局名由 LLM 起。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#0b0805; --void2:#1a1206; --gold:#f3c45a; --gold-hot:#fff6dc;
+  --amber:#caa14e; --bronze:#7a5c2c; --bronze-dim:#4a381c;
+  /* 终结颜色：成功 = 金（与主干同色）；失败 = 红；未完 = 暗金 */
+  --grow:#f3c45a; --grow-hot:#fff6dc;
+  --wilt:#f87171; --wilt-hot:#fecaca;
+  --cutoff:#caa14e;
+  --ink:#f4ecd6; --ink-dim:#c4b189; --ink-faint:#8a7752;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--void);color:var(--ink);
+  font-family:'JetBrains Mono',monospace;overflow:hidden}
+body{background:
+  radial-gradient(ellipse 70% 55% at 50% 46%, rgba(243,196,90,.10), transparent 72%),
+  radial-gradient(ellipse 120% 90% at 50% 120%, rgba(122,92,44,.10), transparent 60%),
+  var(--void);}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.80' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+/* 去掉暗角遮罩——会盖住右上角档案按钮 */
+
+header{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;
+  justify-content:space-between;padding:18px 32px;
+  background:linear-gradient(180deg, rgba(11,8,5,.96), rgba(11,8,5,.4) 78%, transparent)}
+.brand{display:flex;align-items:center;gap:18px}
+.seal{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);
+  display:grid;place-items:center;color:var(--gold);font-family:'Cinzel';font-weight:900;
+  font-size:20px;box-shadow:0 0 22px rgba(243,196,90,.50), inset 0 0 15px rgba(243,196,90,.26)}
+.brand h1{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.22em;font-size:19px;
+  color:var(--gold-hot);text-shadow:0 0 22px rgba(243,196,90,.55)}
+.brand .sub{font-size:12px;letter-spacing:.32em;color:var(--ink-dim);margin-top:5px}
+.legend{display:flex;gap:22px;font-size:13px;letter-spacing:.10em;color:var(--ink);align-items:center}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:9px;vertical-align:middle}
+.d-grow{background:var(--grow);box-shadow:0 0 11px var(--grow)}
+.d-wilt{background:var(--wilt);box-shadow:0 0 11px var(--wilt)}
+.d-cut{background:var(--cutoff);box-shadow:0 0 11px var(--cutoff)}
+.d-real{background:var(--gold);box-shadow:0 0 11px var(--gold)}
+
+#stage{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
+#stage.grabbing{cursor:grabbing}
+svg{display:block;width:100%;height:100%}
+
+text{font-family:'Noto Serif SC','JetBrains Mono',serif;-webkit-user-select:none;user-select:none}
+.ev-label{font-family:'Noto Serif SC','Cinzel',serif;fill:var(--gold-hot);font-weight:700;letter-spacing:.04em;
+  text-shadow:0 0 8px rgba(0,0,0,.98)}
+.ev-date{fill:var(--ink-dim);letter-spacing:.12em;font-family:'JetBrains Mono',monospace}
+.b-label{font-family:'Noto Serif SC',serif;font-weight:500}
+
+#tip{position:fixed;z-index:60;max-width:460px;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:rgba(16,11,5,.98);border:1px solid var(--bronze);border-radius:4px;padding:20px 22px;
+  font-size:14px;line-height:1.7;box-shadow:0 12px 50px rgba(0,0,0,.80)}
+#tip .t-head{font-family:'Cinzel';letter-spacing:.06em;font-size:16px;margin-bottom:11px;font-weight:700;
+  padding-bottom:9px;border-bottom:1px solid var(--bronze-dim)}
+#tip .t-row{margin:7px 0}
+#tip .who{color:var(--gold);font-weight:500;font-size:12px;letter-spacing:.06em;display:block;margin-bottom:3px}
+#tip .meta{color:var(--ink-dim);font-size:12px;letter-spacing:.08em;margin-top:11px}
+
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:28px;
+  padding:14px 16px;font-size:13px;letter-spacing:.20em;color:var(--ink-dim);
+  background:linear-gradient(0deg, rgba(11,8,5,.94), transparent)}
+#hud b{color:var(--gold-hot);font-weight:500}
+#hint{position:fixed;left:30px;bottom:58px;z-index:41;font-size:12.5px;letter-spacing:.15em;
+  color:var(--ink-dim)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:70;color:var(--ink);
+  font-family:'Cinzel';letter-spacing:.34em;font-size:17px}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.95}}
+
+/* 档案按钮 ── 右上角悬浮金徽 (放大版) */
+#arBtn{position:fixed;top:82px;right:32px;z-index:45;display:none;
+  padding:15px 24px 16px;background:linear-gradient(180deg,rgba(243,196,90,.22),rgba(243,196,90,.08));
+  border:1.5px solid var(--gold);border-radius:2px;color:var(--gold-hot);
+  font-family:'Cinzel',serif;font-weight:700;font-size:14px;letter-spacing:.26em;cursor:pointer;
+  box-shadow:0 0 32px rgba(243,196,90,.40),inset 0 0 18px rgba(243,196,90,.14);transition:.20s}
+#arBtn:hover{background:linear-gradient(180deg,rgba(243,196,90,.36),rgba(243,196,90,.14));
+  box-shadow:0 0 46px rgba(243,196,90,.65),inset 0 0 22px rgba(243,196,90,.22);transform:translateY(-1px)}
+#arBtn .glyph{font-size:17px;margin-right:11px;color:var(--gold)}
+#arBtn .sub{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:.20em;color:var(--ink-dim);margin-top:5px;font-weight:400}
+
+#arOverlay{position:fixed;inset:0;background:rgba(8,5,2,.94);z-index:80;display:none;
+  align-items:center;justify-content:center;flex-direction:column;gap:30px;
+  font-family:'Cinzel',serif;color:var(--ink)}
+#arOverlay .ttl{font-size:18px;letter-spacing:.40em;color:var(--gold-hot);text-shadow:0 0 26px rgba(243,196,90,.65)}
+#arOverlay .sub2{font-size:13px;letter-spacing:.26em;color:var(--ink-dim);font-family:'JetBrains Mono',monospace}
+#arOverlay .bar{width:440px;height:3px;background:rgba(243,196,90,.10);position:relative;overflow:hidden}
+#arOverlay .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--bronze),var(--gold-hot),var(--gold));transition:width .4s ease;box-shadow:0 0 16px var(--gold)}
+#arOverlay .dots{display:flex;gap:10px}
+#arOverlay .dots span{width:9px;height:9px;border-radius:50%;background:var(--bronze)}
+#arOverlay .dots span.on{background:var(--gold-hot);box-shadow:0 0 12px var(--gold)}
+#arOverlay .err{color:var(--wilt);font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:.10em}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="seal">⊙</div>
+    <div><h1>金 枝 · THE GOLDEN BOUGH</h1>
+      <div class="sub">SACRED TIMELINE · WHAT-IF WORLDLINES</div></div>
+  </div>
+  <div class="legend">
+    <span><i class="dot d-real"></i>真实主干</span>
+    <span><i class="dot d-grow"></i>目标达成</span>
+    <span><i class="dot d-wilt"></i>未能达成</span>
+    <span><i class="dot d-cut"></i>悬而未决</span>
+  </div>
+</header>
+
+<div id="stage"><div id="loading">栽 种 金 枝 …</div></div>
+<div id="tip"></div>
+<div id="hint">点击金色节点展开 · 滚轮缩放 / 拖拽平移 · 再点节点或 Esc 收起 · 悬停看对话</div>
+<div id="hud"></div>
+<button id="arBtn" title="把世界线写成 8 篇结局故事">
+  <span class="glyph">✦</span>生成世界线档案<span class="sub">8 ENDINGS · GENESIS</span>
+</button>
+<div id="arOverlay">
+  <div class="ttl">编 撰 世 界 线 档 案</div>
+  <div class="sub2" id="arPhase">召唤编剧 · 解析 8 条岔路…</div>
+  <div class="bar"><i id="arFill" style="width:0%"></i></div>
+  <div class="dots" id="arDots"></div>
+  <div class="sub2" id="arCount" style="color:var(--gold-hot)">0 / 8</div>
+</div>
+
+<script>
+const C={ grow:'#f3c45a', growHot:'#fff6dc', wilt:'#f87171', wiltHot:'#fecaca', cutoff:'#caa14e',
+  gold:'#f3c45a', goldHot:'#fff6dc', amber:'#caa14e', bronze:'#7a5c2c' };
+const NS='http://www.w3.org/2000/svg';
+const stage=document.getElementById('stage'), tip=document.getElementById('tip');
+let dragging=false;
+
+const mains=r=>{const m=[];let c=r;while(c){m.push(c);c=(c.children||[]).find(x=>x.is_main)||null;}return m;};
+const bk=n=>(n.children||[]).filter(c=>!c.is_main);
+const leaves=n=>{const k=bk(n);return k.length?k.reduce((s,c)=>s+leaves(c),0):1;};
+const depth=n=>{const k=bk(n);return k.length?1+Math.max(...k.map(depth)):1;};
+const endColor=t=>t==='success'?C.grow:t==='fail'?C.wilt:C.cutoff;
+// 走向（关系距离越低 = 越接近目标 = 越绿；越高 = 越远 = 越红）
+const mixCol=cca=>cca==null?C.amber:(cca<=22?C.grow:cca>=72?C.wilt:C.amber);
+const esc=s=>(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+function el(tag,attr){const e=document.createElementNS(NS,tag);for(const k in attr)e.setAttribute(k,attr[k]);return e;}
+function path(d,stroke,w,op,filter){return el('path',Object.assign({d,fill:'none',stroke,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:op},filter?{filter:`url(#${filter})`}:{}));}
+function curve(x1,y1,x2,y2){const my=(y1+y2)/2;return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;}
+
+const JOB_ID=(new URLSearchParams(location.search)).get('job') || localStorage.getItem('wiw_jobId') || '';
+async function load(){
+  let data;
+  try{
+    if(JOB_ID){
+      data=await(await fetch(`/api/result/${JOB_ID}?t=`+Date.now())).json();
+      document.getElementById('arBtn').style.display='block';
+      const st=await(await fetch(`/api/archive/${JOB_ID}/status`)).json();
+      if(st.ready){
+        const b=document.getElementById('arBtn');
+        b.innerHTML='<span class="glyph">✦</span>打开世界线档案<span class="sub">ARCHIVE READY</span>';
+      }
+    } else {
+      data=await(await fetch('tree.json?'+Date.now())).json();
+    }
+  } catch(e){ document.getElementById('loading').textContent='未找到树数据（job 加载失败）'; return; }
+  draw(data);
+  bindArchive();
+}
+
+function bindArchive(){
+  const btn=document.getElementById('arBtn'); if(!btn || !JOB_ID) return;
+  btn.onclick=async()=>{
+    const st=await(await fetch(`/api/archive/${JOB_ID}/status`)).json();
+    if(st.ready){ location.href=`/archive?job=${JOB_ID}`; return; }
+    showArOverlay(0,8,'召唤编剧 · 解析 8 条岔路…');
+    await fetch(`/api/archive/${JOB_ID}`,{method:'POST'});
+    pollArchive();
+  };
+}
+function showArOverlay(done,total,phase){
+  const o=document.getElementById('arOverlay'); o.style.display='flex';
+  document.getElementById('arPhase').textContent=phase||'编撰中…';
+  document.getElementById('arCount').textContent=`${done} / ${total}`;
+  document.getElementById('arFill').style.width=`${total?Math.round(done/total*100):0}%`;
+  const dots=document.getElementById('arDots'); dots.innerHTML='';
+  for(let i=0;i<total;i++){const s=document.createElement('span'); if(i<done)s.className='on'; dots.appendChild(s);}
+}
+function hideArOverlay(){document.getElementById('arOverlay').style.display='none';}
+async function pollArchive(){
+  let lastDone=-1;
+  for(let i=0;i<300;i++){
+    await new Promise(r=>setTimeout(r,2500));
+    let st;
+    try{ st=await(await fetch(`/api/archive/${JOB_ID}/status?t=`+Date.now())).json(); } catch(e){ continue; }
+    const p=st.progress||{}; const done=p.done||0, total=p.total||8;
+    if(done!==lastDone){ showArOverlay(done,total,p.phase==='writing'?'编剧在写第 '+done+'/'+total+' 篇…':'即将完工…'); lastDone=done;}
+    if(st.status==='completed' && st.ready){ hideArOverlay(); location.href=`/archive?job=${JOB_ID}`; return; }
+    if(st.status==='failed'){
+      document.getElementById('arPhase').innerHTML='<span class="err">编撰失败：'+(p.error||'unknown')+'</span>'; return;
+    }
+  }
+}
+
+let svg, vp, gTrunk, gExpand, MM=[], FORKS=[], baseY=0, active=null;
+function layoutTrunk(){const sw=stage.clientWidth, sh=stage.clientHeight; baseY=sh/2;
+  const pad=180, span=Math.max(1,sw-2*pad);
+  MM.forEach((r,i)=>{r._x=pad+span*(i/Math.max(MM.length-1,1)); r._y=baseY;});}
+
+function draw(root){
+  MM=mains(root);
+  FORKS=MM.filter(r=>r.is_fork_point&&bk(r).length);
+  FORKS.forEach((r,i)=>r._dir=i%2===0?-1:1);
+  layoutTrunk();
+
+  svg=el('svg',{});
+  svg.innerHTML=`<defs>
+    <filter id="gG" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="gS" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="gBig" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
+    <linearGradient id="bbG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C.bronze}"/><stop offset=".5" stop-color="${C.goldHot}"/><stop offset="1" stop-color="${C.gold}"/></linearGradient>
+    <radialGradient id="realG"><stop offset="0" stop-color="${C.goldHot}"/><stop offset=".5" stop-color="${C.gold}"/><stop offset="1" stop-color="${C.amber}"/></radialGradient>
+  </defs>`;
+  // 把主干和分支树包进同一个 viewport group，整体拖拽 + 缩放都对 vp 操作
+  vp=el('g',{}); gTrunk=el('g',{}); gExpand=el('g',{});
+  vp.append(gTrunk,gExpand); svg.appendChild(vp);
+  document.getElementById('loading').remove(); stage.appendChild(svg);
+  svg.addEventListener('click',e=>{ if(e.target.tagName==='svg'&&!moved) collapse(); });
+  addEventListener('resize',()=>{ layoutTrunk(); renderTrunk(); if(active) expand(active); });
+  bindNav();
+  let ne=0;(function ct(n){if(n.kind==='ending')ne++;(n.children||[]).forEach(ct);})(root);
+  document.getElementById('hud').innerHTML=`世界线 <b>${MM.length}</b> 真实节点 · <b>${FORKS.length}</b> 处分叉可展开 · <b>${ne}</b> 个结局`;
+  layoutTrunk(); renderTrunk();
+}
+
+function expand(fork){
+  active=fork; renderTrunk(); gExpand.innerHTML='';
+  vx=0; vy=0; vs=1; applyVP();    // 切换 fork 时重置整体视口位置
+  const dir=fork._dir;
+  const GAP=115, LGAP=125;        // 拉开间距但留出容错，让多 fork 真实数据能整体可见
+  let li=0; const D=depth(fork);
+  // 布局：叶子按顺序占位，内部节点居中
+  (function p(n,ly){const k=bk(n); if(!k.length)n._nx=li++;
+    else{const xs=k.map(c=>p(c,ly+1)); n._nx=(xs[0]+xs[xs.length-1])/2;} n._ny=ly; return n._nx;})(fork,0);
+  const LX=n=>n._nx*GAP, LY=n=>dir*n._ny*LGAP;
+
+  // 渲染每条边 + 每个节点的「标签框」
+  (function rec(n){const px=LX(n),py=LY(n);
+    bk(n).forEach(c=>{const cx=LX(c),cy=LY(c), isE=c.kind==='ending';
+      const col=isE?endColor(c.ending_type):mixCol(c.confidence_cannot_achieve);
+      // 连接曲线
+      const lw=isE?5:Math.max(3.2,11-c._ny*0.8);
+      const d=curve(px,py,cx,cy);
+      gExpand.appendChild(path(d,col,lw,.85,c._ny<=3?'gS':null));
+      // hover hit area（粗一点便于悬停）
+      const hit=path(d,'transparent',28,1,null); hit.style.cursor='pointer'; hookTip(hit,c,false); gExpand.appendChild(hit);
+
+      // 标签框：rect 背景 + 居中 text，**框就是节点本身**
+      const g=el('g',{}); g.style.cursor='pointer';
+      const lbl=isE
+        ? (c.ending_name||'结局').slice(0,7)
+        : (c.beat||c.attitude||c.option||'·').slice(0,7);
+      const fsz=isE?24:19;
+      // 中文字宽约等于 fontsize；加 24px 横向 padding + 4px 余量
+      const bw=Math.max(96, lbl.length*fsz + 28);
+      const bh=isE?46:38;
+
+      // ending 加柔光晕（在 rect 下层）
+      if(isE){
+        g.appendChild(el('rect',{
+          x:cx-bw/2-8, y:cy-bh/2-8, width:bw+16, height:bh+16,
+          fill:'none', stroke:col,'stroke-width':5,
+          rx:8, ry:8, opacity:.30, filter:'url(#gBig)'
+        }));
+      }
+      // 不透明背景框：盖住穿过它的连接线
+      g.appendChild(el('rect',{
+        x:cx-bw/2, y:cy-bh/2, width:bw, height:bh,
+        fill:'rgba(11,8,5,.94)',
+        stroke:col,'stroke-width':isE?2.4:1.6,
+        rx:5, ry:5
+      }));
+      // 标签文本：水平居中 + 视觉中线对齐
+      const t=el('text',{
+        x:cx, y:cy + (isE?9:7),
+        'text-anchor':'middle',
+        'font-size':fsz,
+        fill:isE?'#fff6dc':'#f4ecd6',
+        'font-weight':700,
+        class:'b-label'
+      });
+      t.textContent=lbl; g.appendChild(t);
+
+      hookTip(g,c,false); gExpand.appendChild(g); rec(c);});
+  })(fork);
+
+  // 自适应缩放 + 锚定 fork 位置
+  const sw=stage.clientWidth, sh=stage.clientHeight, padLR=90, padV=140;
+  const treeW=Math.max((li-1)*GAP,1), treeH=Math.max(D*LGAP,1);
+  const availW=sw-2*padLR;
+  const availH=(dir<0 ? baseY-padV : sh-baseY-padV);
+  // 缩放策略：优先保证 fork 的前两层"展开扇形"在屏幕里看得见。
+  // 计算 fork 直接子节点（layer-1）的水平展开宽度。
+  const l1=bk(fork);
+  let l1Spread=0;
+  if(l1.length>=2){ l1Spread=(l1[l1.length-1]._nx - l1[0]._nx) * GAP; }
+  // 三个限制：垂直能塞下 / 水平能装下 layer-1 扇形 / 不超过 1.0
+  let esCands=[1.0, availH/treeH];
+  if(l1Spread>0) esCands.push(availW / (l1Spread + 200));   // 200=额外左右余量
+  es=Math.min(...esCands);
+  if(es<0.32) es=0.32;
+
+  // 锚定：fork（root）在 (fork._x, baseY)
+  // fork 的本地坐标是 (fork._nx*GAP, 0)
+  etx = fork._x - fork._nx * GAP * es;
+  ety = baseY;
+
+  // 横向：只有当树能完整塞进屏幕时才做边缘 clamp；
+  // 否则保持 fork 在 fork._x 处，左右溢出留给用户拖拽
+  if(treeW * es <= availW){
+    const leftEdge  = etx;
+    const rightEdge = etx + (li-1)*GAP*es;
+    if(leftEdge  < padLR)        etx += (padLR - leftEdge);
+    if(rightEdge > sw - padLR)   etx -= (rightEdge - (sw - padLR));
+  }
+  applyE();
+}
+function collapse(){
+  active=null; gExpand.innerHTML=''; gExpand.removeAttribute('transform');
+  es=1; etx=0; ety=0;
+  vx=0; vy=0; vs=1; applyVP();      // 重置整体视口
+  renderTrunk();
+}
+let es=1, etx=0, ety=0, moved=false;
+let vx=0, vy=0, vs=1;                  // viewport：整体 pan/zoom（trunk + tree 一起动）
+const applyE =()=>gExpand.setAttribute('transform',`translate(${etx} ${ety}) scale(${es})`);
+const applyVP=()=>vp.setAttribute('transform',`translate(${vx} ${vy}) scale(${vs})`);
+function bindNav(){
+  let dn=false,px,py;
+  stage.addEventListener('pointerdown',e=>{
+    if(!active) return;        // 折叠态不允许拖（避免误操作）
+    dn=true; moved=false; px=e.clientX; py=e.clientY;
+    stage.classList.add('grabbing');
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!dn) return;
+    if(Math.abs(e.clientX-px)+Math.abs(e.clientY-py)>3) moved=true;
+    // 改成动 vp（trunk + expand 一起平移）
+    vx+=e.clientX-px; vy+=e.clientY-py;
+    px=e.clientX; py=e.clientY; applyVP();
+  });
+  const end=()=>{dn=false;stage.classList.remove('grabbing');};
+  stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+  stage.addEventListener('wheel',e=>{
+    if(!active) return;
+    e.preventDefault();
+    const r=stage.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+    const k=Math.exp(-e.deltaY*0.0014), ns=Math.max(.30, Math.min(3, vs*k));
+    // 在鼠标光标处缩放（保持光标下世界坐标不变）
+    const wx=(mx-vx)/vs, wy=(my-vy)/vs;
+    vs=ns; vx=mx-wx*vs; vy=my-wy*vs; applyVP();
+  },{passive:false});
+  addEventListener('keydown',e=>{if(e.key==='Escape')collapse();});
+}
+function renderTrunk(){
+  gTrunk.innerHTML='';
+  const x0=MM[0]._x, x1=MM[MM.length-1]._x, bbD=`M ${x0} ${baseY} L ${x1} ${baseY}`;
+  // 主干：金枝的多层厚度
+  gTrunk.append(
+    path(bbD,C.bronze,120,.10,'gG'),
+    path(bbD,C.bronze,72,.30,'gG'),
+    path(bbD,C.amber,46,.55,null),
+    path(bbD,'url(#bbG)',28,.96,null),
+    path(bbD,C.gold,14,.85,'gG'),
+    path(bbD,C.goldHot,6,1,'gG')
+  );
+  MM.forEach((r,idx)=>{
+    const isF=FORKS.includes(r), on=active===r, g=el('g',{});
+    g.style.cursor=isF?'pointer':'default';
+    if(isF){
+      const ring=el('circle',{cx:r._x,cy:baseY,r:on?42:34,fill:'none',
+        stroke:on?C.goldHot:C.gold,'stroke-width':on?3:2,opacity:on?.96:.6});
+      if(!on)ring.setAttribute('class','pulse'); g.appendChild(ring);
+      // 内圈呼吸
+      const ring2=el('circle',{cx:r._x,cy:baseY,r:on?52:0,fill:'none',
+        stroke:C.goldHot,'stroke-width':1,opacity:.30});
+      if(on) g.appendChild(ring2);
+      // chevron ▲/▼
+      const ch=el('text',{x:r._x,y:r._dir<0?baseY-54:baseY+70,'text-anchor':'middle','font-size':22,
+        fill:on?C.goldHot:C.gold,opacity:.90,'font-family':'Cinzel'});
+      ch.textContent=on?'◉':(r._dir<0?'▲':'▼'); g.appendChild(ch);
+    }
+    // 真实节点本体（放大到 r=24）
+    g.appendChild(el('circle',{cx:r._x,cy:baseY,r:24,fill:'url(#realG)',filter:'url(#gG)',
+      stroke:C.goldHot,'stroke-width':1.5}));
+    // 节点序号
+    const num=el('text',{x:r._x,y:baseY+6,'text-anchor':'middle','font-size':13,'font-weight':700,
+      fill:'#1a1206','font-family':'Cinzel'});
+    num.textContent=String(idx+1); g.appendChild(num);
+    // 标签上/下交替：fork 节点强制放在 chevron 反面；其余按 idx 奇偶交替，避免横向重叠
+    const above = isF ? (r._dir > 0) : (idx % 2 === 0);
+    const ly    = above ? baseY - 58 : baseY + 78;
+    const ldate = above ? baseY - 84 : baseY + 102;
+    // 事件名 17px，最多 8 个字（中文，宽约 136px，留出余地避免相邻撞）
+    const t=el('text',{x:r._x,y:ly,'text-anchor':'middle','font-size':17,class:'ev-label'});
+    t.textContent=(r.event_name||'').slice(0,8); g.appendChild(t);
+    // 事件日期
+    const td=el('text',{x:r._x,y:ldate,'text-anchor':'middle','font-size':11,class:'ev-date'});
+    td.textContent=(r.event_date||'').slice(0,10); g.appendChild(td);
+
+    if(isF)g.addEventListener('click',ev=>{ev.stopPropagation(); on?collapse():expand(r);});
+    hookTip(g,r,true); gTrunk.appendChild(g);
+  });
+}
+function hookTip(g,n,isReal){
+  g.addEventListener('mouseenter',e=>{if(!dragging)showTip(e,n,isReal);});
+  g.addEventListener('mousemove',moveTip);
+  g.addEventListener('mouseleave',()=>tip.style.opacity=0);
+}
+function showTip(e,n,isReal){
+  let h='';
+  if(isReal){
+    h=`<div class="t-head" style="color:${C.goldHot}">⊙ ${esc(n.event_name)} <span style="color:var(--ink-faint);font-size:11px;letter-spacing:.10em">${n.event_date||''}</span></div>`;
+    // 大白话总结：让人 3 秒回忆起当时
+    if(n.event_summary){
+      h+=`<div class="t-row" style="color:var(--ink);font-family:'Noto Serif SC',serif;font-size:14px;line-height:1.7;letter-spacing:.02em;padding:8px 0;border-bottom:1px dashed var(--bronze-dim);margin-bottom:8px">${esc(n.event_summary)}</div>`;
+    }
+    h+=`<div class="t-row"><span class="who">实际 · ${esc(n.event_name?'TA':'对方')}</span>${esc(n.real_partner)||'—'}</div>`;
+    h+=`<div class="t-row"><span class="who">实际 · 我</span>${esc(n.real_user)||'—'}</div>`;
+    h+=`<div class="meta">真实主干 · 神圣时间线</div>`;
+  }else if(n.kind==='ending'){
+    const col=endColor(n.ending_type);
+    // tag 用中性词；具体结局名以 LLM 起的 ending_name 为准
+    const tag={success:'目标达成',fail:'未能达成',cutoff:'悬而未决'}[n.ending_type]||'';
+    const glyph={success:'✦',fail:'✕',cutoff:'◌'}[n.ending_type]||'·';
+    h=`<div class="t-head" style="color:${col}">${glyph} ${esc(n.ending_name)||tag}</div>`;
+    h+=`<div class="t-row" style="color:${col}">${tag}</div>`;
+    if(n.reasoning)h+=`<div class="t-row" style="color:var(--ink-dim)">${esc(n.reasoning).slice(0,160)}</div>`;
+    h+=`<div class="meta">第 ${n.layer} 层 · 世界线终点</div>`;
+  }else{
+    const col=mixCol(n.confidence_cannot_achieve),sp=n.success_pct==null?'—':n.success_pct+'%';
+    h=`<div class="t-head" style="color:${col}">支线 ${n.option||''} · ${esc(n.attitude)||'假设'}</div>`;
+    h+=`<div class="t-row"><span class="who">我（假设）</span>${esc(n.user_text)}</div>`;
+    h+=`<div class="t-row"><span class="who">TA（推演）</span>${esc(n.partner_response)}</div>`;
+    h+=`<div class="meta">第 ${n.layer} 层 · 接近目标 <span style="color:${col}">${sp}</span>${n.beat?' · '+esc(n.beat):''}</div>`;
+  }
+  tip.innerHTML=h; tip.style.opacity=1; moveTip(e);
+}
+function moveTip(e){const pad=18;let x=e.clientX+pad,y=e.clientY+pad,r=tip.getBoundingClientRect();
+  if(x+r.width>innerWidth)x=e.clientX-r.width-pad; if(y+r.height>innerHeight)y=e.clientY-r.height-pad;
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+
+load();
+</script>
+</body>
+</html>

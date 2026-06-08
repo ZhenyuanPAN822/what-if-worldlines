@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "what-if-worldlines"
+version = "0.1.0"
+description = "世界线模拟器 — 基于聊天记录生成关系分支世界线，What-If 假设检验"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=1.30",
+    "httpx>=0.27",
+    "pandas>=2.0",
+    "python-dateutil>=2.8",
+]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.100", "uvicorn>=0.23"]
+anthropic = ["anthropic>=0.30"]
+
+[project.scripts]
+wiw = "what_if_worldlines.cli:main"

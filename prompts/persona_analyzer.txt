@@ -1,0 +1,45 @@
+你是一名关系心理学分析师。
+
+请从以下聊天记录中分析 {name} 的**说话风格和性格特征**。
+
+{chat_samples}
+
+请按以下维度提取（优先使用聊天记录中的真实证据，而非标签化概括）：
+
+1. **说话风格**：口头禅、语气词、标点习惯、emoji使用、消息长度、打字习惯
+2. **情感表达模式**：如何表达开心/生气/难过/撒娇/安慰
+3. **依恋类型**：安全型/焦虑型/回避型/混乱型，给出聊天记录中的证据
+4. **决策模式**：理性vs感性、果断vs犹豫
+5. **人际行为**：在关系中的角色、边界感、占有欲、对承诺的态度
+
+输出 JSON，key 为英文小写蛇形：
+{{
+  "speech_style": {{
+    "catchphrases": ["口头禅列表"],
+    "particles": "语气词偏好",
+    "punctuation": "标点风格",
+    "emoji_style": "emoji使用",
+    "msg_length": "消息长度特征（如短句连发/长段落）",
+    "typo_patterns": "打字习惯",
+    "how_call_other": "怎么称呼对方",
+    "sample_lines": ["最能代表ta说话风格的3-5句话"]
+  }},
+  "emotion_patterns": {{
+    "love_expression": "如何表达爱意/好感",
+    "anger_pattern": "生气时的表现",
+    "sadness_pattern": "难过时的表现",
+    "happy_pattern": "开心时的表现",
+    "jealousy_pattern": "吃醋时的表现"
+  }},
+  "attachment_style": {{
+    "type": "secure/anxious/avoidant/disorganized",
+    "evidence": ["聊天记录中的具体证据"]
+  }},
+  "decision_style": "理性驱动/感觉驱动",
+  "relationship_role": {{
+    "role": "照顾者/被照顾者/平等/主导者/跟随者",
+    "boundary": "粘人/独立/适中",
+    "possessiveness": "高/中/低",
+    "attitude_to_commitment": "对承诺和未来的态度"
+  }}
+}}

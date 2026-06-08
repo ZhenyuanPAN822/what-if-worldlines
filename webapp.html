@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金枝 · THE GOLDEN BOUGH · What-If Worldlines</title>
+<!-- Step 1：登场 → 上传 → 配置 → 推演进度。
+     hash 路由 #home / #upload / #config / #progress；TVA「金枝」美学贯通。
+     参考 RCL 的 provider catalog + localStorage 历史栏 + 1-秒轮询。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#0b0805; --void2:#1a1206; --gold:#f3c45a; --gold-hot:#fff6dc;
+  --amber:#caa14e; --bronze:#7a5c2c; --bronze-dim:#4a381c;
+  --up:#ff5340; --up-hot:#ffd0a8; --down:#33c47a; --cutoff:#c2a96a;
+  --silver:#9aa0a8; --silver-dim:#5a6068;
+  --ink:#efe2c2; --ink-dim:#a8966f; --ink-faint:#6b5d40;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scrollbar-color:var(--bronze) var(--void);scrollbar-width:thin;font-size:17px}
+body{background:var(--void);color:var(--ink);font-family:'JetBrains Mono',monospace;
+  min-height:100vh;font-size:15px;line-height:1.6;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% 20%, rgba(243,196,90,.10), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(122,92,44,.12), transparent 65%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+/* 去暗角——会盖住右上角档案按钮和顶部 legend */
+
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  padding:16px 32px 14px;background:linear-gradient(180deg, rgba(11,8,5,.95), rgba(11,8,5,.5) 75%, transparent);
+  border-bottom:1px solid rgba(122,92,44,.30);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:18px}
+.seal{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);
+  display:grid;place-items:center;color:var(--gold);font-family:'Cinzel';font-weight:900;font-size:20px;
+  box-shadow:0 0 22px rgba(243,196,90,.50), inset 0 0 15px rgba(243,196,90,.26)}
+.brand h1{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.22em;font-size:19px;
+  color:var(--gold-hot);text-shadow:0 0 22px rgba(243,196,90,.55)}
+.brand .sub{font-size:12px;letter-spacing:.30em;color:var(--ink-dim);margin-top:5px}
+.steps{display:flex;gap:24px;font-family:'Cinzel';font-size:13px;letter-spacing:.20em;color:var(--ink-dim)}
+.steps span{padding:7px 0;border-bottom:1.5px solid transparent;transition:.18s}
+.steps span.on{color:var(--gold-hot);border-color:var(--gold)}
+.steps i{color:var(--bronze-dim);font-style:normal;margin:0 6px}
+
+main{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:48px 36px 120px}
+.stage{display:none;animation:fadein .35s ease}
+.stage.on{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.hero{text-align:center;padding:48px 0 38px}
+.hero h2{font-family:'Cinzel',serif;font-weight:700;font-size:46px;letter-spacing:.14em;
+  color:var(--gold-hot);text-shadow:0 0 32px rgba(243,196,90,.50);line-height:1.2}
+.hero .sub2{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:21px;
+  color:var(--ink);margin-top:24px;letter-spacing:.03em;line-height:1.6}
+.hero .quote{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15px;
+  color:var(--ink-dim);margin-top:30px;letter-spacing:.05em;
+  border-top:1px solid rgba(122,92,44,.34);border-bottom:1px solid rgba(122,92,44,.34);
+  display:inline-block;padding:16px 36px}
+
+.cta{display:inline-flex;align-items:center;gap:15px;
+  padding:22px 48px;margin-top:42px;font-family:'Cinzel',serif;font-weight:700;font-size:16px;
+  letter-spacing:.30em;color:var(--gold-hot);
+  background:linear-gradient(180deg,rgba(243,196,90,.22),rgba(243,196,90,.06));
+  border:1.5px solid var(--gold);border-radius:2px;cursor:pointer;text-decoration:none;
+  box-shadow:0 0 36px rgba(243,196,90,.34), inset 0 0 18px rgba(243,196,90,.14);transition:.20s}
+.cta:hover{background:linear-gradient(180deg,rgba(243,196,90,.34),rgba(243,196,90,.12));
+  box-shadow:0 0 54px rgba(243,196,90,.60), inset 0 0 24px rgba(243,196,90,.22);transform:translateY(-1px)}
+.cta .gly{font-size:20px;color:var(--gold)}
+
+.section-head{font-family:'Cinzel',serif;font-weight:700;font-size:16px;letter-spacing:.32em;
+  color:var(--gold-hot);text-align:center;margin:60px 0 28px;text-shadow:0 0 18px rgba(243,196,90,.40);
+  position:relative;padding:14px 0}
+.section-head::before,.section-head::after{content:"";position:absolute;top:50%;width:120px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--bronze),transparent)}
+.section-head::before{left:calc(50% - 240px)}.section-head::after{right:calc(50% - 240px)}
+.section-head .hi{display:block;margin-top:10px;font-family:'JetBrains Mono';font-weight:400;
+  font-size:12px;letter-spacing:.20em;color:var(--ink-dim)}
+
+/* 历史栏 */
+.history{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 18px;
+  scrollbar-color:var(--bronze) transparent;scrollbar-width:thin}
+.hist-card{flex:0 0 290px;padding:20px 22px;background:linear-gradient(165deg, rgba(22,15,8,.94), rgba(11,8,5,.96));
+  border:1.5px solid rgba(122,92,44,.42);border-radius:3px;cursor:pointer;position:relative;
+  transition:.18s;display:flex;flex-direction:column;gap:8px}
+.hist-card:hover{border-color:var(--gold);box-shadow:0 10px 28px rgba(243,196,90,.20),0 0 20px rgba(243,196,90,.14);transform:translateY(-2px)}
+.hist-card .h-ttl{font-family:'Cinzel';font-size:16px;letter-spacing:.08em;color:var(--gold-hot);
+  font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-card .h-sub{font-family:'JetBrains Mono';font-size:12.5px;color:var(--ink);letter-spacing:.03em}
+.hist-card .h-meta{font-family:'JetBrains Mono';font-size:11px;color:var(--ink-dim);
+  letter-spacing:.14em;margin-top:6px;padding-top:10px;border-top:1px dashed rgba(122,92,44,.30)}
+.hist-card .h-meta b{color:var(--gold)}
+.hist-card .h-del{position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;
+  background:transparent;border:0;color:var(--ink-dim);font-size:16px;cursor:pointer;transition:.15s}
+.hist-card .h-del:hover{color:#f87171;background:rgba(248,113,113,.12)}
+.hist-empty{padding:38px;text-align:center;color:var(--ink-dim);font-size:14px;letter-spacing:.16em;
+  border:1px dashed rgba(122,92,44,.40);border-radius:3px}
+
+/* 上传区 */
+.upload-row{display:flex;gap:30px;margin-top:36px;align-items:stretch}
+.drop{flex:1;min-height:340px;border:2px dashed var(--bronze);border-radius:3px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;
+  cursor:pointer;transition:.18s;background:linear-gradient(165deg,rgba(20,14,7,.50),rgba(11,8,5,.60))}
+.drop:hover,.drop.over{border-color:var(--gold);background:linear-gradient(165deg,rgba(22,15,8,.88),rgba(11,8,5,.95));
+  box-shadow:inset 0 0 30px rgba(243,196,90,.14)}
+.drop .gl{font-family:'Cinzel';font-size:56px;color:var(--gold);margin-bottom:24px;text-shadow:0 0 24px rgba(243,196,90,.50)}
+.drop .ti{font-family:'Cinzel';font-size:18px;letter-spacing:.24em;color:var(--gold-hot);margin-bottom:12px}
+.drop .ds{font-family:'JetBrains Mono';font-size:14px;letter-spacing:.08em;color:var(--ink);line-height:1.85}
+.drop .ds code{padding:3px 8px;background:rgba(122,92,44,.22);border-radius:2px;color:var(--gold);font-size:13px}
+
+.up-info{flex:1;padding:28px 30px;background:linear-gradient(165deg,rgba(22,15,8,.88),rgba(11,8,5,.94));
+  border:1.5px solid rgba(122,92,44,.42);border-radius:3px;display:flex;flex-direction:column;gap:14px;
+  min-height:340px;justify-content:flex-start}
+.up-info.empty{justify-content:center;align-items:center;color:var(--ink-dim);font-size:15px;letter-spacing:.14em;text-align:center;line-height:1.8}
+.up-info h3{font-family:'Cinzel';font-size:16px;letter-spacing:.20em;color:var(--gold-hot);margin-bottom:10px}
+.up-info .row{display:flex;justify-content:space-between;font-size:14px;color:var(--ink)}
+.up-info .row b{color:var(--gold);font-weight:500}
+.up-info .ppl{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.up-info .ppl div{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;
+  background:rgba(122,92,44,.12);border-left:3px solid var(--gold);border-radius:2px;font-size:15px}
+
+/* 配置表 */
+.cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px 40px;margin-top:34px}
+@media (max-width:760px){.cfg-grid{grid-template-columns:1fr}}
+.fld{display:flex;flex-direction:column;gap:10px}
+.fld label{font-family:'Noto Serif SC',serif;font-size:18px;letter-spacing:.06em;color:var(--gold-hot);
+  font-weight:700;display:block}
+.fld .sub-label{font-family:'JetBrains Mono';font-size:13.5px;letter-spacing:.02em;color:var(--ink-dim);
+  line-height:1.7;margin-top:-4px}
+.fld .note{margin-top:4px;font-family:'Noto Serif SC',serif;font-size:14px;line-height:1.85;
+  color:var(--ink);letter-spacing:.01em;padding:12px 16px 13px;
+  background:rgba(122,92,44,.10);border-left:2.5px solid var(--bronze);border-radius:2px}
+.fld .note b{color:var(--gold-hot);font-weight:700}
+.fld .note.warn{background:rgba(243,196,90,.10);border-left-color:var(--gold)}
+.fld .note.warn::before{content:"⚠";color:var(--gold);font-weight:700;margin-right:10px;font-size:15px}
+.fld .note.warn.danger{background:rgba(248,113,113,.07);border-left-color:#f87171}
+.fld .note.warn.danger::before{color:#f87171}
+.fld .note.warn.danger b{color:#fecaca}
+/* 兼容旧的 .hint span（如果有遗留） */
+.fld label .hint{display:none}
+.fld input,.fld select,.fld textarea{padding:14px 17px;background:rgba(22,15,8,.88);
+  border:1.5px solid var(--bronze-dim);border-radius:2px;color:var(--ink);font-family:'JetBrains Mono',monospace;
+  font-size:15px;letter-spacing:.03em;outline:none;transition:.15s}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--gold);
+  box-shadow:0 0 0 2px rgba(243,196,90,.20),inset 0 0 14px rgba(243,196,90,.08)}
+.fld input::placeholder{color:var(--ink-faint)}
+.fld.full{grid-column:1/-1}
+.fld .row2{display:flex;gap:14px}
+.fld .row2>*{flex:1}
+.slider-row{display:flex;align-items:center;gap:18px}
+.slider-row input[type="range"]{flex:1;height:4px;background:var(--bronze-dim);outline:none;
+  appearance:none;-webkit-appearance:none;border-radius:2px}
+.slider-row input[type="range"]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;
+  width:20px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);cursor:pointer}
+.slider-row .val{font-family:'Cinzel';font-size:20px;color:var(--gold-hot);width:54px;text-align:right;text-shadow:0 0 12px var(--gold);font-weight:700}
+.toggle{display:flex;gap:0;border:1.5px solid var(--bronze-dim);border-radius:2px;overflow:hidden}
+.toggle button{flex:1;padding:13px 0;font-family:'Cinzel';font-size:13px;letter-spacing:.18em;
+  background:rgba(22,15,8,.88);border:0;color:var(--ink-dim);cursor:pointer;transition:.15s}
+.toggle button.on{background:linear-gradient(180deg,rgba(243,196,90,.28),rgba(243,196,90,.10));color:var(--gold-hot)}
+.toggle button:hover{color:var(--gold-hot)}
+
+.adv-head{display:flex;justify-content:space-between;align-items:center;margin-top:46px;cursor:pointer;
+  padding:16px 0;border-bottom:1px dashed rgba(122,92,44,.42);user-select:none}
+.adv-head h3{font-family:'Cinzel';font-size:14px;letter-spacing:.28em;color:var(--ink)}
+.adv-head .car{color:var(--gold);font-size:18px;transition:.18s}
+.adv-head.on .car{transform:rotate(90deg)}
+.adv-body{display:none;padding:24px 0 0}
+.adv-body.on{display:block}
+
+.actions{display:flex;justify-content:space-between;align-items:center;margin-top:48px;gap:18px}
+.btn{padding:16px 34px;font-family:'Cinzel';font-size:14px;letter-spacing:.24em;
+  background:rgba(22,15,8,.88);border:1.5px solid var(--bronze);color:var(--ink);border-radius:2px;
+  cursor:pointer;transition:.18s;text-decoration:none;display:inline-flex;align-items:center;gap:10px}
+.btn:hover{color:var(--gold-hot);border-color:var(--gold);box-shadow:0 0 16px rgba(243,196,90,.26)}
+.btn.primary{color:var(--gold-hot);border-color:var(--gold);
+  background:linear-gradient(180deg,rgba(243,196,90,.26),rgba(243,196,90,.08));
+  box-shadow:0 0 26px rgba(243,196,90,.30), inset 0 0 14px rgba(243,196,90,.12)}
+.btn.primary:hover{box-shadow:0 0 42px rgba(243,196,90,.55), inset 0 0 18px rgba(243,196,90,.20)}
+.btn:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+
+/* 进度页 */
+.pg{max-width:780px;margin:100px auto 0;text-align:center}
+.pg .stat{font-family:'Cinzel';font-size:22px;letter-spacing:.34em;color:var(--gold-hot);margin-bottom:14px;
+  text-shadow:0 0 26px rgba(243,196,90,.50)}
+.pg .stat.failed{color:#f87171}
+.pg .step{font-family:'JetBrains Mono';font-size:14px;letter-spacing:.12em;color:var(--ink);margin-bottom:42px}
+.pg .bar{height:3px;width:560px;max-width:90%;margin:0 auto;background:rgba(243,196,90,.12);position:relative;overflow:hidden}
+.pg .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--bronze),var(--gold-hot),var(--gold));
+  box-shadow:0 0 18px var(--gold);transition:width .4s ease;width:0%}
+.pg .phs{display:flex;justify-content:center;gap:46px;margin-top:56px;font-family:'Cinzel';font-size:13px;letter-spacing:.24em}
+.pg .phs .ph{color:var(--ink-dim);position:relative;padding:0 2px 10px}
+.pg .phs .ph::before{content:"○";display:block;margin-bottom:12px;font-size:18px;color:var(--bronze-dim)}
+.pg .phs .ph.on{color:var(--gold-hot)}
+.pg .phs .ph.on::before{content:"◉";color:var(--gold);text-shadow:0 0 14px var(--gold)}
+.pg .phs .ph.done::before{content:"●";color:var(--bronze)}
+.pg .phs .ph.done{color:var(--ink-dim)}
+.pg .err{margin-top:46px;padding:24px 28px;background:rgba(248,113,113,.08);border:1.5px solid #f87171;
+  color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:16px;line-height:1.75;text-align:left;border-radius:3px}
+.pg .err b{color:#f87171;font-family:'Cinzel';font-size:13px;letter-spacing:.20em;display:block;margin-bottom:10px}
+.pg .err details{margin-top:16px;font-family:'JetBrains Mono';font-size:12px;color:var(--ink-dim);letter-spacing:0}
+.pg .err summary{cursor:pointer;color:var(--ink)}
+.pg .actions{justify-content:center;margin-top:50px}
+.pg .longwait{max-width:580px;margin:46px auto 0;padding:22px 28px 24px;
+  background:linear-gradient(180deg,rgba(243,196,90,.16),rgba(243,196,90,.05));
+  border:1.5px solid var(--gold);border-radius:3px;text-align:center;
+  font-family:'Cormorant Garamond',serif;font-size:17px;line-height:1.85;color:var(--ink);
+  letter-spacing:.02em;
+  box-shadow:0 0 28px rgba(243,196,90,.26),inset 0 0 16px rgba(243,196,90,.10)}
+.pg .longwait b{display:block;margin-bottom:10px;font-family:'Cinzel';font-weight:700;
+  font-size:13px;letter-spacing:.30em;color:var(--gold-hot);
+  text-shadow:0 0 14px rgba(243,196,90,.50)}
+.pg .longwait em{font-style:normal;font-weight:700;color:var(--gold-hot);
+  font-family:'Cinzel';font-size:18px;letter-spacing:.08em;padding:0 3px;
+  text-shadow:0 0 10px rgba(243,196,90,.45)}
+.pg .longwait u{text-decoration:none;color:var(--gold-hot);border-bottom:1px dashed var(--gold)}
+.pg .lyr{font-family:'JetBrains Mono';font-size:14px;letter-spacing:.08em;color:var(--ink);margin-top:24px}
+.pg .lyr b{color:var(--gold)}
+
+/* footnote / link bar */
+.foot{text-align:center;margin-top:80px;font-family:'JetBrains Mono';font-size:12px;
+  letter-spacing:.16em;color:var(--ink-dim)}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--bronze-dim)}.foot a:hover{color:var(--gold-hot);border-color:var(--gold)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="seal">⊙</div>
+    <div><h1>金 枝 · THE GOLDEN BOUGH</h1>
+      <div class="sub">SACRED TIMELINE · WHAT-IF WORLDLINES</div></div>
+  </div>
+  <div class="steps">
+    <span id="s1">① 登场</span><i>—</i>
+    <span id="s2">② 上传</span><i>—</i>
+    <span id="s3">③ 推演</span><i>—</i>
+    <span id="s4">④ 时间线</span><i>—</i>
+    <span id="s5">⑤ 档案</span>
+  </div>
+</header>
+
+<main>
+<!-- ① 登场 -->
+<section class="stage" id="st-home">
+  <div class="hero">
+    <h2>如果当时换一种说法</h2>
+    <div class="sub2">把你和那个人之间的聊天记录交给金枝，<br>
+      它会推演出在那一刻你本可以走的世界线，连同所有可能的结局。</div>
+    <div class="quote">「金枝」古老相传：执之者得入冥府，往返于平行命运之间</div>
+  </div>
+  <div style="text-align:center"><button class="cta" id="newJob"><span class="gly">✦</span>开启新的世界线</button></div>
+
+  <div class="section-head">历 历 在 目 · WORLDLINES YOU&apos;VE WALKED<span class="hi">点击恢复，× 清除</span></div>
+  <div class="history" id="histList"></div>
+
+  <div class="foot">·  本地 LLM 推演 · 不上传你的聊天记录到任何第三方 · 数据停留在 <a href="javascript:void(0)" id="showWorkdir">本机工作目录</a> ·</div>
+</section>
+
+<!-- ② 上传 -->
+<section class="stage" id="st-upload">
+  <div class="section-head">第 一 步 · 交付聊天记录<span class="hi">支持 WeChat 导出 CSV / JSON / TXT</span></div>
+  <div class="upload-row">
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.json,.txt" hidden>
+      <div class="gl">✦</div>
+      <div class="ti">将聊天文件拖至此处</div>
+      <div class="ds">
+        或点击此处选择文件<br><br>
+        支持 <code>.csv</code> · <code>.json</code> · <code>.txt</code><br>
+        来自 WeChat 导出 / PyWxDump / 手工整理
+      </div>
+    </div>
+    <div class="up-info empty" id="upInfo">尚未上传<br><span style="font-size:9px">选择文件后将在此显示对话双方</span></div>
+  </div>
+  <div class="actions">
+    <a href="#home" class="btn">← 返回</a>
+    <button class="btn primary" id="toCfg" disabled>下一步 · 配置推演 →</button>
+  </div>
+</section>
+
+<!-- ③ 配置 -->
+<section class="stage" id="st-config">
+  <div class="section-head">第 二 步 · 命名世界线<span class="hi">指定目标 / 推演规模 / LLM 后端</span></div>
+  <div class="cfg-grid">
+    <div class="fld full">
+      <label>主人公 / 对方</label>
+      <div class="sub-label">系统已经从聊天记录里自动识别出双方。如果识别错了（比如把昵称当成了名字），在下面手动改成与聊天记录里的名字<b style="color:var(--gold-hot)">完全一致</b>的字符串。</div>
+      <div class="row2"><input id="cf-user" placeholder="主人公"><input id="cf-partner" placeholder="对方"></div>
+    </div>
+
+    <div class="fld full">
+      <label>终极目标</label>
+      <div class="sub-label">这条世界线推演朝向的"那个想达到的终点"。例如：「建立恋爱关系」「重归于好」「好好告别」「让对方再回我一句话」。</div>
+      <input id="cf-goal" value="建立恋爱关系">
+      <div class="note">
+        引擎会以达成这个目标为方向，逐层演化每一条分支。
+        一旦某条分支被判定<b>明显走不下去</b>（接近告吹），就会自动停下来收尾；
+        一旦判定<b>已经实质达成</b>（接近目标），也会自动收束。
+        所以这个目标决定了什么算"成功 / 失败"——你写「告别」的话，"好好告别" 就是 success，"复合"反而会被判 fail。
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>真实节点数 N</label>
+      <div class="sub-label">AI 会从你完整的聊天记录里挑出 N 个最关键的真实节点（吵架 / 告白 / 旅行 / 分歧 / 重要约会等）拼成主干。</div>
+      <div class="slider-row"><input id="cf-nodes" type="range" min="5" max="20" value="10"><span class="val" id="cf-nodes-v">10</span></div>
+    </div>
+    <div class="fld">
+      <label>分叉数 K</label>
+      <div class="sub-label">从这 N 个节点里再选 K 个真正长出"如果当时"的假设世界线。</div>
+      <div class="slider-row"><input id="cf-forks" type="range" min="1" max="10" value="5"><span class="val" id="cf-forks-v">5</span></div>
+    </div>
+    <div class="fld full">
+      <div class="note warn"><b>强烈建议保持默认 N = 10、K = 5。</b>每加一个 fork 大约多 60–120 次 LLM 调用；K 和分支深度共同决定演化树的大小，**任一参数加大，token 与时间消耗都呈指数级增长**。第一次跑请先用默认。</div>
+    </div>
+
+    <div class="fld">
+      <label>LLM 后端</label>
+      <div class="sub-label">选择推演与档案生成所用的语言模型服务商。默认 DeepSeek 性价比最高。</div>
+      <select id="cf-provider"></select>
+    </div>
+    <div class="fld">
+      <label>模型</label>
+      <div class="sub-label">所选后端下的具体模型。推演阶段中文表现较好的开源模型即可。</div>
+      <select id="cf-model"></select>
+    </div>
+    <div class="fld">
+      <label>Base URL</label>
+      <div class="sub-label">已自动填入所选后端的官方地址。如果你用代理 / 镜像，可改成自定义入口。</div>
+      <input id="cf-baseurl">
+    </div>
+    <div class="fld">
+      <label>API Key</label>
+      <div class="sub-label">仅保留在本次浏览器会话里，<b style="color:var(--gold-hot)">不会落盘</b>、不会上传到任何第三方。留空则使用服务器 <code style="font-family:inherit;color:var(--gold)">.env</code> 配置。</div>
+      <input id="cf-apikey" type="password" placeholder="（可选，留空使用 .env 内的密钥）">
+    </div>
+  </div>
+
+  <div class="adv-head" id="advTog"><h3>进 阶 · 分支模式与终止策略</h3><span class="car">▶</span></div>
+  <div class="adv-body" id="advBody">
+    <div class="cfg-grid">
+
+      <div class="fld full">
+        <label>分支模式</label>
+        <div class="sub-label">决定每条假设分支什么时候停下来不再继续演化。</div>
+        <div class="toggle" id="cf-mode">
+          <button data-v="confidence" class="on">置信终止 · 推荐</button>
+          <button data-v="fixed">固定层数</button>
+        </div>
+        <div class="note">
+          <b>置信终止（强烈推荐）</b>：每往下走一层，引擎让 LLM 估一下"这条线还有没有戏"。
+          一旦判定<b>明显已达成</b>或<b>明显走不下去</b>就立刻收束，自然形成深浅不一的"金枝"形态——
+          有的分支两层就开花结果，有的拖到第八层才落幕。这是 What-If Worldlines 想给你看的真实树形。
+          <br><br>
+          <b>固定层数</b>：所有分支强制演化到设定层数，无论中途已经多明显地胜或败。
+          结果工整但每条线感觉一致、长度齐刷刷，<b>只适合调试用</b>。日常运行请用置信终止。
+        </div>
+      </div>
+
+      <div class="fld">
+        <label>软目标层数 / 浮动</label>
+        <div class="sub-label">置信终止模式下的目标深度。引擎会朝这个深度推进；落到这附近 ± 浮动层数都算正常。</div>
+        <div class="row2">
+          <input id="cf-soft" type="number" min="2" max="12" value="5">
+          <input id="cf-float" type="number" min="0" max="6" value="3">
+        </div>
+        <div class="note warn"><b>建议保持默认 5 / 3。</b>这两个数字直接决定演化树的深度上限——越大，每个 fork 长出的子树越大，token 消耗呈指数增长。</div>
+      </div>
+
+      <div class="fld">
+        <label>固定层数</label>
+        <div class="sub-label">仅在「固定层数」分支模式下生效；该数字 = 每条分支强制走多少层。</div>
+        <input id="cf-fixed" type="number" min="2" max="12" value="5">
+        <div class="note warn"><b>强烈建议不要修改。</b>除非你已经切到"固定层数"模式做调试，否则这个值不会被用到，改了无意义。</div>
+      </div>
+
+      <div class="fld">
+        <label>分叉并发</label>
+        <div class="sub-label">同时让 LLM 演化多少条分支。DeepSeek 等服务有连接数限制，调高容易触发 429 限流或 socket 掉线。</div>
+        <input id="cf-conc" type="number" min="1" max="8" value="2">
+        <div class="note warn"><b>强烈建议保持默认 2。</b>实测 2 最稳；3 会偶尔重试，4+ 几乎必触发 DeepSeek 限流，演化中断的概率反而更高。</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="actions">
+    <a href="#upload" class="btn">← 上一步</a>
+    <button class="btn primary" id="startJob">开启推演 ✦</button>
+  </div>
+</section>
+
+<!-- ④ 进度 -->
+<section class="stage" id="st-progress">
+  <div class="pg">
+    <div class="stat" id="pgStat">栽 种 金 枝 …</div>
+    <div class="step" id="pgStep">召唤编剧 · 解析人物画像</div>
+    <div class="bar"><i id="pgFill"></i></div>
+    <div class="lyr" id="pgLyr"></div>
+    <div class="phs">
+      <div class="ph" data-p="uploaded">上传</div>
+      <div class="ph" data-p="distilling">蒸馏画像</div>
+      <div class="ph" data-p="extracting_events">识别节点</div>
+      <div class="ph" data-p="simulating">演化分叉</div>
+      <div class="ph" data-p="completed">完成</div>
+    </div>
+    <div class="longwait">
+      <b>⏳ 这一步比较慢 · TAKE YOUR TIME</b>
+      世界线推演较为耗时，整体约 <em>30 分钟</em> 左右。
+      期间金枝在让 LLM 反复推演每条分支，<u>关掉这个页面或刷新浏览器都不会中断</u>——
+      首页"历历在目"历史栏随时可以恢复进度。可以泡杯茶。
+    </div>
+    <div class="err" id="pgErr" style="display:none"></div>
+    <div class="actions">
+      <a href="#home" class="btn" id="pgHome">← 返回首页</a>
+      <a class="btn primary" id="pgGo" style="display:none">进入神圣时间线 →</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ─── Provider Catalog（参考 RCL，按 WhatIfWe 实际可用裁剪） ─── */
+const PROVIDERS = {
+  deepseek:  {label:'DeepSeek', base_url:'https://api.deepseek.com',
+              models:[{id:'deepseek-chat', label:'v3 通用 (推荐)'},
+                       {id:'deepseek-reasoner', label:'R1 reasoner'}]},
+  openai:    {label:'OpenAI',   base_url:'https://api.openai.com/v1',
+              models:[{id:'gpt-4o-mini', label:'4o-mini'},
+                       {id:'gpt-4o', label:'4o'},
+                       {id:'gpt-4.1-mini', label:'4.1-mini'}]},
+  qwen:      {label:'通义千问', base_url:'https://dashscope.aliyuncs.com/compatible-mode/v1',
+              models:[{id:'qwen-plus', label:'plus'},
+                       {id:'qwen-max', label:'max'},
+                       {id:'qwen-turbo', label:'turbo'}]},
+  zhipu:     {label:'智谱 GLM', base_url:'https://open.bigmodel.cn/api/paas/v4',
+              models:[{id:'glm-4-plus', label:'4-plus'},
+                       {id:'glm-4-air', label:'4-air'}]},
+  moonshot:  {label:'Moonshot Kimi', base_url:'https://api.moonshot.cn/v1',
+              models:[{id:'moonshot-v1-8k', label:'v1-8k'},
+                       {id:'moonshot-v1-32k', label:'v1-32k'},
+                       {id:'moonshot-v1-128k', label:'v1-128k'}]},
+  doubao:    {label:'豆包',     base_url:'https://ark.cn-beijing.volces.com/api/v3',
+              models:[{id:'doubao-pro-32k', label:'pro-32k'}]},
+  custom:    {label:'自定义 (OpenAI 兼容)', base_url:'',
+              models:[{id:'', label:'手动输入'}]},
+};
+
+const LS = {
+  history: 'wiw.history.v1',
+  cfg:     'wiw.cfg.v1',  // 仅安全字段：provider/model/goal/nodes/forks
+};
+
+let JOB_ID = '';   // 当前进行中
+let UPLOAD_INFO = null;
+let pollTimer = null;
+
+/* ─── hash 路由 ─── */
+function setStage(name){
+  ['home','upload','config','progress'].forEach(n=>{
+    document.getElementById('st-'+n).classList.toggle('on', n===name);
+  });
+  const map={home:1,upload:2,config:3,progress:3};
+  ['s1','s2','s3','s4','s5'].forEach((k,i)=>{
+    document.getElementById(k).classList.toggle('on', i<(map[name]||0));
+  });
+  if(name==='home') loadHistory();
+}
+function go(hash){location.hash=hash}
+addEventListener('hashchange', route);
+function route(){
+  const h=location.hash.replace('#','').split('/');
+  const stage=h[0]||'home';
+  if(stage==='progress' && h[1]){ JOB_ID=h[1]; setStage('progress'); startPolling(); return; }
+  if(stage==='upload') { setStage('upload'); return; }
+  if(stage==='config') {
+    if(!UPLOAD_INFO){ go('upload'); return; }
+    setStage('config'); fillConfig(); return;
+  }
+  setStage('home');
+}
+
+/* ─── 历史栏 ─── */
+function loadHistory(){
+  const list = JSON.parse(localStorage.getItem(LS.history)||'[]');
+  const root = document.getElementById('histList');
+  root.innerHTML='';
+  if(!list.length){ root.innerHTML='<div class="hist-empty">尚无世界线 · 点上方按钮开启第一条</div>'; return; }
+  list.slice(0,20).forEach(e=>{
+    const card=document.createElement('div'); card.className='hist-card';
+    const dt=new Date(e.ts);
+    const dtStr=`${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+    card.innerHTML=`
+      <button class="h-del" title="删除">×</button>
+      <div class="h-ttl">${esc(e.label||'未命名世界线')}</div>
+      <div class="h-sub">${esc(e.user_name||'?')} · ${esc(e.partner_name||'?')}</div>
+      <div class="h-meta">${dtStr} · <b>${e.status||'?'}</b> · ${e.id.slice(0,8)}</div>`;
+    card.onclick=async(ev)=>{
+      if(ev.target.classList.contains('h-del')){ ev.stopPropagation(); deleteHist(e.id); return; }
+      await resumeJob(e);
+    };
+    root.appendChild(card);
+  });
+}
+function deleteHist(id){
+  let list=JSON.parse(localStorage.getItem(LS.history)||'[]');
+  list=list.filter(x=>x.id!==id);
+  localStorage.setItem(LS.history, JSON.stringify(list));
+  loadHistory();
+}
+async function resumeJob(e){
+  // 先看服务端有没有这个 job
+  try{
+    const r=await fetch(`/api/status/${e.id}`);
+    if(r.ok){
+      const j=await r.json();
+      if(j.status==='completed'){ location.href=`/worldtree?job=${e.id}`; return; }
+      if(j.status==='failed'){ JOB_ID=e.id; go(`progress/${e.id}`); return; }
+      JOB_ID=e.id; go(`progress/${e.id}`); return;
+    }
+  } catch(err){}
+  // 服务端没有就直接看是否有 worldlines/，有就直接开 /worldtree
+  location.href=`/worldtree?job=${e.id}`;
+}
+function pushHistory(extra){
+  let list=JSON.parse(localStorage.getItem(LS.history)||'[]');
+  list = list.filter(x=>x.id !== extra.id);
+  list.unshift({...extra, ts:Date.now()});
+  list = list.slice(0,30);
+  localStorage.setItem(LS.history, JSON.stringify(list));
+}
+function updateHistoryStatus(id, patch){
+  let list=JSON.parse(localStorage.getItem(LS.history)||'[]');
+  list = list.map(x=> x.id===id ? {...x, ...patch} : x);
+  localStorage.setItem(LS.history, JSON.stringify(list));
+}
+
+/* ─── ① 登场 ─── */
+document.getElementById('newJob').onclick=()=>go('upload');
+
+/* ─── ② 上传 ─── */
+const drop = document.getElementById('drop'), fileEl = document.getElementById('file');
+drop.addEventListener('click', e=>{ if(e.target.tagName!=='INPUT') fileEl.click(); });
+fileEl.onchange = e => handleFile(e.target.files[0]);
+drop.addEventListener('dragover', e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave', ()=>drop.classList.remove('over'));
+drop.addEventListener('drop', e=>{e.preventDefault();drop.classList.remove('over');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);});
+
+async function handleFile(f){
+  if(!f) return;
+  const info = document.getElementById('upInfo');
+  info.classList.remove('empty'); info.innerHTML='<h3>上传中…</h3>';
+  const fd=new FormData(); fd.append('file', f);
+  try{
+    const r=await fetch('/api/upload',{method:'POST', body:fd});
+    if(!r.ok){ throw new Error(`服务器错误 ${r.status}`); }
+    const d=await r.json();
+    UPLOAD_INFO = {...d, filename:f.name};
+    info.innerHTML=`
+      <h3>已解析 · ${esc(f.name)}</h3>
+      <div class="row"><span>消息数</span><b>${d.messages}</b></div>
+      <div class="row"><span>任务 ID</span><b style="font-family:'JetBrains Mono';font-size:11px">${d.job_id.slice(0,12)}</b></div>
+      <div class="ppl">${(d.participants||[]).slice(0,2).map(p=>`<div><span>${esc(p)}</span><b style="color:var(--gold)">${p===(d.participants||[])[0]?'我':'TA'}</b></div>`).join('')}</div>`;
+    document.getElementById('toCfg').disabled=false;
+  } catch(err){
+    info.classList.add('empty'); info.innerHTML=`<span style="color:var(--down)">上传失败：${esc(err.message)}</span>`;
+  }
+}
+document.getElementById('toCfg').onclick=()=>go('config');
+
+/* ─── ③ 配置 ─── */
+function fillConfig(){
+  // 1) 双方姓名
+  document.getElementById('cf-user').value = UPLOAD_INFO?.participants?.[0] || '';
+  document.getElementById('cf-partner').value = UPLOAD_INFO?.participants?.[1] || '';
+  // 2) provider 目录
+  const provSel = document.getElementById('cf-provider');
+  if(!provSel.children.length){
+    Object.entries(PROVIDERS).forEach(([k,v])=>{
+      const o=document.createElement('option'); o.value=k; o.textContent=v.label;
+      provSel.appendChild(o);
+    });
+    provSel.value='deepseek';
+    provSel.onchange=updateProviderUI;
+  }
+  // 3) 模式 toggle
+  document.querySelectorAll('#cf-mode button').forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll('#cf-mode button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+    };
+  });
+  // 4) 进阶折叠
+  document.getElementById('advTog').onclick=()=>{
+    document.getElementById('advTog').classList.toggle('on');
+    document.getElementById('advBody').classList.toggle('on');
+  };
+  // 5) slider live
+  bindSlider('cf-nodes','cf-nodes-v');
+  bindSlider('cf-forks','cf-forks-v');
+  // 6) 回填缓存
+  const cached = JSON.parse(localStorage.getItem(LS.cfg)||'{}');
+  if(cached.provider) provSel.value=cached.provider;
+  if(cached.goal) document.getElementById('cf-goal').value=cached.goal;
+  if(cached.nodes!=null) {document.getElementById('cf-nodes').value=cached.nodes; document.getElementById('cf-nodes-v').textContent=cached.nodes;}
+  if(cached.forks!=null) {document.getElementById('cf-forks').value=cached.forks; document.getElementById('cf-forks-v').textContent=cached.forks;}
+  updateProviderUI();
+  if(cached.model){
+    const ms=document.getElementById('cf-model'); for(const o of ms.children) if(o.value===cached.model){ms.value=cached.model;break;}
+  }
+}
+function bindSlider(id, vid){
+  const s=document.getElementById(id), v=document.getElementById(vid);
+  s.oninput=()=>v.textContent=s.value;
+}
+function updateProviderUI(){
+  const k=document.getElementById('cf-provider').value;
+  const p=PROVIDERS[k];
+  document.getElementById('cf-baseurl').value=p.base_url||'';
+  const ms=document.getElementById('cf-model');
+  ms.innerHTML='';
+  p.models.forEach(m=>{
+    const o=document.createElement('option'); o.value=m.id; o.textContent=m.id+(m.label?' · '+m.label:'');
+    ms.appendChild(o);
+  });
+  // custom 模式允许手输 model
+  if(k==='custom'){ ms.innerHTML='<option value="">（请在 Base URL 后手动输入 model id）</option>'; }
+}
+
+document.getElementById('startJob').onclick=async()=>{
+  if(!UPLOAD_INFO){ alert('请先上传聊天记录'); return; }
+  const user_name = document.getElementById('cf-user').value.trim() || UPLOAD_INFO.participants[0];
+  const partner_name = document.getElementById('cf-partner').value.trim() || UPLOAD_INFO.participants[1] || '对方';
+  const goal = document.getElementById('cf-goal').value.trim();
+  const node_count = parseInt(document.getElementById('cf-nodes').value);
+  const fork_count = parseInt(document.getElementById('cf-forks').value);
+  const mode = document.querySelector('#cf-mode button.on').dataset.v;
+  const provider = document.getElementById('cf-provider').value;
+  const model = document.getElementById('cf-model').value;
+  const base_url = document.getElementById('cf-baseurl').value.trim();
+  const api_key = document.getElementById('cf-apikey').value.trim();
+
+  // 缓存安全字段
+  localStorage.setItem(LS.cfg, JSON.stringify({provider, model, goal, nodes:node_count, forks:fork_count}));
+
+  const fd=new FormData();
+  fd.append('goal', goal); fd.append('user_name', user_name); fd.append('partner_name', partner_name);
+  fd.append('node_count', node_count); fd.append('fork_count', fork_count); fd.append('mode', mode);
+  fd.append('soft_depth', document.getElementById('cf-soft').value);
+  fd.append('soft_float', document.getElementById('cf-float').value);
+  fd.append('fixed_depth', document.getElementById('cf-fixed').value);
+  fd.append('api_format', 'openai');
+  fd.append('api_key', api_key);
+  fd.append('base_url', base_url);
+  fd.append('model', model);
+
+  document.getElementById('startJob').disabled=true;
+  try{
+    const r=await fetch(`/api/start/${UPLOAD_INFO.job_id}`, {method:'POST', body:fd});
+    if(!r.ok) throw new Error('启动失败 '+r.status);
+    JOB_ID = UPLOAD_INFO.job_id;
+    pushHistory({id:JOB_ID, label:UPLOAD_INFO.filename, user_name, partner_name, goal, status:'running'});
+    go(`progress/${JOB_ID}`);
+  } catch(err){
+    alert('启动失败：'+err.message);
+    document.getElementById('startJob').disabled=false;
+  }
+};
+
+/* ─── ④ 进度轮询 ─── */
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollOnce();
+  pollTimer=setInterval(pollOnce, 1500);
+}
+async function pollOnce(){
+  if(!JOB_ID) return;
+  try{
+    const r=await fetch(`/api/status/${JOB_ID}?t=`+Date.now());
+    if(!r.ok){ throw new Error('服务器找不到任务 (404) — 可能已重启，本地仍保留入口'); }
+    const s = await r.json();
+    renderProgress(s);
+    if(s.status==='completed'){ clearInterval(pollTimer); pollTimer=null; updateHistoryStatus(JOB_ID,{status:'completed'}); }
+    if(s.status==='failed'){ clearInterval(pollTimer); pollTimer=null; updateHistoryStatus(JOB_ID,{status:'failed'}); }
+  } catch(err){
+    document.getElementById('pgErr').style.display='block';
+    document.getElementById('pgErr').innerHTML=`<b>网络异常</b>${esc(err.message)}<details><summary>详细</summary>${esc(err.stack||'')}</details>`;
+  }
+}
+function renderProgress(s){
+  const STAGES = ['uploaded','distilling','extracting_events','simulating','completed'];
+  const cur = s.status || 'uploaded';
+  let idx = STAGES.indexOf(cur);
+  if(idx<0 && cur==='running') idx=1;
+  const pct = cur==='completed' ? 100 : Math.max(8, (idx+1)*20);
+  document.getElementById('pgFill').style.width=pct+'%';
+  document.querySelectorAll('.pg .phs .ph').forEach(p=>{
+    p.classList.remove('on','done');
+    const myIdx = STAGES.indexOf(p.dataset.p);
+    if(myIdx<idx) p.classList.add('done');
+    if(myIdx===idx) p.classList.add('on');
+    if(cur==='completed') p.classList.add('done');
+  });
+
+  const TITLES = {
+    'uploaded':'已上传 · 等待开启',
+    'running':'演化中…',
+    'distilling':'蒸馏双方人物画像',
+    'extracting_events':'识别聊天里的关键节点',
+    'simulating':'演化平行世界线',
+    'completed':'金 枝 已 成 · COMPLETE',
+    'failed':'演化中断',
+  };
+  document.getElementById('pgStat').textContent = TITLES[cur] || cur;
+  document.getElementById('pgStat').className = 'stat' + (cur==='failed'?' failed':'');
+
+  let step='';
+  if(s.progress){
+    const p = s.progress;
+    if(p.event_index!=null) step = `节点 ${p.event_index}/${p.total_events||'?'} · ${p.active_branches||0} 条活跃分支 · 已完成 fork ${p.forks_done_count||0}/${p.total_forks||0}`;
+  }
+  document.getElementById('pgStep').textContent = step || '进行中…';
+  document.getElementById('pgLyr').innerHTML = s.total_nodes ? `已生成 <b>${s.total_nodes}</b> 个节点` : '';
+
+  // 错误
+  const errEl=document.getElementById('pgErr');
+  if(s.error){
+    errEl.style.display='block';
+    errEl.innerHTML=`<b>编织中断</b>${friendlyError(s.error)}<details><summary>原始错误</summary>${esc(s.error)}</details>`;
+  } else if(cur!=='failed') {
+    errEl.style.display='none';
+  }
+
+  // 完成跳转
+  const go = document.getElementById('pgGo');
+  if(cur==='completed'){
+    go.style.display='inline-flex'; go.href=`/worldtree?job=${JOB_ID}`;
+  } else {
+    go.style.display='none';
+  }
+}
+function friendlyError(e){
+  const s=(e||'').toLowerCase();
+  if(s.includes('api') && s.includes('key')) return 'API Key 似乎未配置或无效；返回配置页重新填入。';
+  if(s.includes('401') || s.includes('unauthorized')) return '认证失败 — 检查 API Key。';
+  if(s.includes('rate') || s.includes('429')) return '触发了 LLM 限流，稍后再试或换更慢的并发。';
+  if(s.includes('timeout')) return '某次 LLM 请求超时；通常重新开启会自动续跑。';
+  if(s.includes('404')) return '后端找不到任务（服务器可能重启过）— 本地历史仍保留入口。';
+  return '推演过程中出现异常 — 详见下方原始错误。';
+}
+
+/* ─── 工具 ─── */
+const esc=s=>(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+document.getElementById('showWorkdir').onclick=()=>{
+  alert('数据存放在你本机的 output/_jobs/<job_id>/ 目录下；输出的世界树 tree.json 与档案 archive.json 都在那里。');
+};
+
+route();
+</script>
+</body>
+</html>

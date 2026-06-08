@@ -1,0 +1,66 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+*.egg
+.installed.cfg
+MANIFEST
+
+# --- Virtual envs ---
+.env
+.env.local
+.venv/
+venv/
+env/
+ENV/
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- 项目产物（含真实聊天记录，绝不要进版本库） ---
+output/
+!output/.gitkeep
+
+# 兼容旧目录命名
+_jobs/
+*.csv
+*.jsonl
+
+# 前端测试用 tree.json（demo 数据）
+frontend/tree.json
+
+# 临时调试脚本
+patch_*.py
+test_*.py
+tune_*.py
+run_*.log
+*.lock
+
+# 一次性蒸馏 / 抽取脚本（如果用户从根目录跑）
+distill_*.py
+extract_*.py
+build_*.py
+verify_*.py
+start_server.py

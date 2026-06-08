@@ -1,0 +1,44 @@
+你是一名关系记忆提取分析师。
+
+请从以下聊天记录中提取 {name} 与对方的**共同关系记忆**。
+
+{chat_samples}
+
+按以下维度提取（基于聊天记录中的真实对话，不要虚构）：
+
+1. **关系时间线**：认识、在一起、关键事件、分手的时间节点
+2. **日常模式**：联系频率、谁更主动、聊天时段
+3. **共同经历**：一起去过的地方、共同的兴趣、inside jokes
+4. **争吵模式**：常见吵架原因、ta的反应、冷战时长、和好方式
+5. **甜蜜瞬间**：表达亲密/温暖的时刻
+6. **关键事件**：聊天记录中能识别的重要关系转折点
+
+输出 JSON：
+{{
+  "timeline": [
+    {{"date": "YYYY-MM-DD或时间段", "event": "事件描述", "evidence": "聊天原文引用"}}
+  ],
+  "daily_patterns": {{
+    "contact_frequency": "联系频率描述",
+    "who_initiates_more": "谁更主动",
+    "active_hours": "活跃时段",
+    "typical_topics": ["常见话题"]
+  }},
+  "shared_experiences": {{
+    "places": ["去过的地方"],
+    "inside_jokes": ["只有两个人懂的梗"],
+    "shared_interests": ["共同兴趣"]
+  }},
+  "conflict_patterns": {{
+    "common_causes": ["常见吵架原因"],
+    "their_reaction": "ta的典型反应",
+    "cold_war_duration": "冷战时长",
+    "make_up_style": "和好方式"
+  }},
+  "sweet_moments": [
+    {{"description": "甜蜜描述", "evidence": "聊天原文引用"}}
+  ],
+  "key_events": [
+    {{"date": "日期", "event": "事件", "significance": "为什么重要", "evidence": "聊天原文引用"}}
+  ]
+}}
